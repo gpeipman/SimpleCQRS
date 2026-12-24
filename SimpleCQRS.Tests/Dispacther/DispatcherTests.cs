@@ -11,7 +11,6 @@ namespace SimpleCQRS.Tests.Dispacther
         private static ServiceProvider CreateProvider(TestLog log, CapturingLogger logger = null, bool registerLogger = true)
         {
             var services = new ServiceCollection();
-            // Registreeritakse enne AddDispatcher-it, et AddScoped(impl) ei varjaks meie TestLog-i.
             services.AddDispatcher(new[] { typeof(DispatcherTests).Assembly });
             services.AddSingleton(log);
             if (registerLogger)

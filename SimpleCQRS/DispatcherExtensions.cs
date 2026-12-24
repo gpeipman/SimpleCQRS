@@ -1,6 +1,8 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -8,76 +10,98 @@ namespace SimpleCQRS
 {
     public static class DispatcherExtensions
     {
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public static void AddDispatcher(this IServiceCollection services)
         {
-            var assemblies = new[] { Assembly.GetExecutingAssembly() };
+            var assemblies = new[] { Assembly.GetEntryAssembly(), Assembly.GetCallingAssembly() }
+                .Where(a => a != null)
+                .Distinct()
+                .ToArray();
 
-            AddRequestsFromAssembly(services, assemblies);
-            AddNotificationsFromAssembly(services, assemblies);
+            AddDispatcher(services, assemblies);
         }
 
         public static void AddDispatcher(this IServiceCollection services, Assembly[] assemblies)
         {
-            AddRequestsFromAssembly(services, assemblies);
-            AddNotificationsFromAssembly(services, assemblies);
-        }
+            if (services is null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
 
-        private static void AddRequestsFromAssembly(this IServiceCollection services, Assembly[] assemblies)
-        {
+            if (assemblies is null)
+            {
+                throw new ArgumentNullException(nameof(assemblies));
+            }
+
+            if (assemblies.Any(a => a is null))
+            {
+                throw new ArgumentException("Assembly array must not contain null entries.", nameof(assemblies));
+            }
+
+            var types = GetCandidateTypes(assemblies);
+
             services.TryAddScoped<IDispatcher, Dispatcher>();
             services.TryAddScoped<IRequestDispatcher, RequestDispatcher>();
 
+            AddRequestHandlers(services, types);
+            AddNotificationHandlers(services, types);
+        }
+
+        private static void AddRequestHandlers(IServiceCollection services, Type[] types)
+        {
             var handlerInterface = typeof(IRequestHandler<,>);
-            var requestInterface = typeof(IRequest<>);
-            var types = assemblies.SelectMany(a => a.GetTypes()).ToArray();
 
-            foreach (var impl in types.Where(t => t != null && !t.IsAbstract && !t.IsInterface))
+            foreach (var impl in types)
             {
-                Debug.WriteLine($"Scanning type: {impl.FullName}");
-
-                var matchingInterfaces = impl.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == handlerInterface);
-                Debug.WriteLine($"  Found {matchingInterfaces.Count()} matching interfaces.");
-
-                foreach (var iface in matchingInterfaces)
+                foreach (var iface in impl.GetInterfaces())
                 {
-                    var requestArg = iface.GetGenericArguments()[0];
-                    var baseType = requestArg.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == requestInterface);
-
-                    var requestArgDef = baseType.GetGenericTypeDefinition();
-                    if (baseType.IsGenericType && requestArgDef == requestInterface)
+                    if (!iface.IsGenericType || iface.GetGenericTypeDefinition() != handlerInterface)
                     {
-                        Debug.WriteLine("  Adding to service collection");
-                        Debug.WriteLine("  Interface: " + iface);
-                        Debug.WriteLine("  Implementation: " + impl);
-                        services.AddScoped(iface, impl);
+                        continue;
+                    }
+
+                    var args = iface.GetGenericArguments();
+                    if (typeof(IRequest<>).MakeGenericType(args[1]).IsAssignableFrom(args[0]))
+                    {
+                        services.TryAddEnumerable(ServiceDescriptor.Scoped(iface, impl));
                     }
                 }
             }
         }
 
-        private static void AddNotificationsFromAssembly(this IServiceCollection services, Assembly[] assemblies)
+        private static void AddNotificationHandlers(IServiceCollection services, Type[] types)
         {
             var handlerInterface = typeof(INotificationHandler<>);
-            var requestInterface = typeof(INotification);
-            var types = assemblies.SelectMany(a => a.GetTypes()).ToArray();
 
-            foreach (var impl in types.Where(t => t != null && !t.IsAbstract && !t.IsInterface))
+            foreach (var impl in types)
             {
-                Debug.WriteLine($"Scanning type: {impl.FullName}");
-
-                var matchingInterfaces = impl.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == handlerInterface);
-                Debug.WriteLine($"  Found {matchingInterfaces.Count()} matching interfaces.");
-
-                foreach (var iface in matchingInterfaces)
+                foreach (var iface in impl.GetInterfaces())
                 {
-                    Debug.WriteLine("  Adding to service collection");
-                    Debug.WriteLine("  Interface: " + iface);
-                    Debug.WriteLine("  Implementation: " + impl);
-
-                    services.AddScoped(iface, impl);
+                    if (iface.IsGenericType && iface.GetGenericTypeDefinition() == handlerInterface)
+                    {
+                        services.TryAddEnumerable(ServiceDescriptor.Scoped(iface, impl));
+                    }
                 }
+            }
+        }
 
-                services.AddScoped(impl);
+        private static Type[] GetCandidateTypes(Assembly[] assemblies)
+        {
+            return assemblies
+                .SelectMany(GetLoadableTypes)
+                .Where(t => t.IsClass && !t.IsAbstract && !t.ContainsGenericParameters)
+                .ToArray();
+        }
+
+        private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+        {
+            try
+            {
+                return assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                return ex.Types.Where(t => t != null);
             }
         }
     }
