@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Dispacther
@@ -11,7 +12,7 @@ namespace SimpleCQRS.Tests.Dispacther
             _log = log;
         }
 
-        public Task Handle(FailingEvent notification)
+        public Task Handle(FailingEvent notification, CancellationToken cancellationToken)
         {
             _log.Entries.Add("recovered");
             return Task.CompletedTask;

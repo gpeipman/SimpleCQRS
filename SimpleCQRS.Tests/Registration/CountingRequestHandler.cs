@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Registration
@@ -11,7 +12,7 @@ namespace SimpleCQRS.Tests.Registration
             _dispatcher = dispatcher;
         }
 
-        public async Task<string> Handle(CountingRequest request)
+        public async Task<string> Handle(CountingRequest request, CancellationToken cancellationToken)
         {
             await _dispatcher.Publish(new CountingNotification());
             return "ok";

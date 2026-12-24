@@ -1,10 +1,11 @@
-﻿using System.Threading.Tasks;
+﻿using System.Threading;
+using System.Threading.Tasks;
 
 namespace SimpleCQRS
 {
     public interface IDispatcher
     {
-        Task<TResponse> Dispatch<TResponse>(IRequest<TResponse> request);
-        Task Publish<TNotification>(TNotification notification) where TNotification : INotification;
+        Task<TResponse> Dispatch<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default);
+        Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default) where TNotification : INotification;
     }
 }

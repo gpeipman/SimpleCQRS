@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Registration
@@ -11,7 +12,7 @@ namespace SimpleCQRS.Tests.Registration
             _counter = counter;
         }
 
-        public Task Handle(CountingNotification notification)
+        public Task Handle(CountingNotification notification, CancellationToken cancellationToken)
         {
             _counter.Count++;
             return Task.CompletedTask;

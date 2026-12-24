@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Dispacther
@@ -14,7 +15,7 @@ namespace SimpleCQRS.Tests.Dispacther
             _log = log;
         }
 
-        public async Task<string> Handle(PingRequest request)
+        public async Task<string> Handle(PingRequest request, CancellationToken cancellationToken)
         {
             _log.Entries.Add("request:" + request.Value);
 

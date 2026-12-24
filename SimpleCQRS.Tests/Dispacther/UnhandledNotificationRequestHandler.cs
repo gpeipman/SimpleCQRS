@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Dispacther
@@ -11,7 +12,7 @@ namespace SimpleCQRS.Tests.Dispacther
             _dispatcher = dispatcher;
         }
 
-        public async Task<string> Handle(UnhandledNotificationRequest request)
+        public async Task<string> Handle(UnhandledNotificationRequest request, CancellationToken cancellationToken)
         {
             await _dispatcher.Publish(new UnhandledEvent());
             return "ok";

@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Dispacther
@@ -13,7 +14,7 @@ namespace SimpleCQRS.Tests.Dispacther
             _log = log;
         }
 
-        public async Task<string> Handle(FailingNotificationRequest request)
+        public async Task<string> Handle(FailingNotificationRequest request, CancellationToken cancellationToken)
         {
             _log.Entries.Add("request:failing-notification");
             await _dispatcher.Publish(new FailingEvent());

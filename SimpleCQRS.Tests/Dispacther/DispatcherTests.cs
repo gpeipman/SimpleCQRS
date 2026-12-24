@@ -8,7 +8,7 @@ namespace SimpleCQRS.Tests.Dispacther
 {
     public class DispatcherTests
     {
-        private static ServiceProvider CreateProvider(TestLog log, CapturingLogger logger = null, bool registerLogger = true)
+        internal static ServiceProvider CreateProvider(TestLog log, CapturingLogger logger = null, bool registerLogger = true)
         {
             var services = new ServiceCollection();
             services.AddDispatcher(new[] { typeof(DispatcherTests).Assembly });

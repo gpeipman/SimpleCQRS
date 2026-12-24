@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SimpleCQRS.Tests.Dispacther
@@ -13,7 +14,7 @@ namespace SimpleCQRS.Tests.Dispacther
             _log = log;
         }
 
-        public async Task Handle(EventA notification)
+        public async Task Handle(EventA notification, CancellationToken cancellationToken)
         {
             _log.Entries.Add("A:" + notification.Payload);
 
