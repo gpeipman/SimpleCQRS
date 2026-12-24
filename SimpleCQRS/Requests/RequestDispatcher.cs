@@ -32,12 +32,5 @@ namespace SimpleCQRS
 
             return handler;
         }
-
-        //public Task<TResponse> Dispatch<TResponse>(IRequest<TResponse> request)
-        //{
-        //    var handler = GetHandler(request);
-        //    var invoker = HandlerInvokers.GetRequestInvoker<TResponse>(request.GetType());
-        //    return invoker(handler, request);
-        //}
     }
 }
