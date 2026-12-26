@@ -4,6 +4,8 @@ SimpleCQRS is a small CQRS library for .NET. It provides request/response dispat
 pipeline behaviors, and in-process notifications using 
 `Microsoft.Extensions.DependencyInjection`.
 
+**NB!** Also available as NuGet package: https://www.nuget.org/packages/Gpf.SimpleCQRS
+
 ## Features
 
 - Request/handler dispatch with `IDispatcher.Dispatch(...)`
